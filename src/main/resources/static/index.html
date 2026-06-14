@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chat App</title>
+
+<style>
+
+body {
+    font-family: Arial, sans-serif;
+    background: linear-gradient(135deg, #ff1493, #c71585);
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    padding-top: 30px;
+}
+
+.container {
+    width: 900px;
+}
+
+h1 {
+    text-align: center;
+    color: #ffd6ec;
+    margin-bottom: 30px;
+}
+
+section {
+    background: #ff69b4;
+    border: 3px solid #8b0a50;
+    border-radius: 20px;
+    padding: 20px;
+    margin-bottom: 20px;
+    text-align: center;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+}
+
+h2 {
+    color: white;
+}
+
+input,
+select {
+    padding: 10px;
+    margin: 5px;
+    border-radius: 10px;
+    border: 2px solid #8b0a50;
+    background: #ffc0e0;
+}
+
+button {
+    background: #8b0a50;
+    color: white;
+    border: none;
+    padding: 10px 15px;
+    border-radius: 10px;
+    cursor: pointer;
+    margin: 5px;
+}
+
+button:hover {
+    background: #5c0835;
+}
+
+#users div,
+#channels div {
+    background: #ffb6d9;
+    margin: 8px auto;
+    padding: 10px;
+    border-radius: 10px;
+    width: 70%;
+    font-weight: bold;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>Chat Application</h1>
+
+<section>
+
+<h2>Users</h2>
+
+<input id="username" placeholder="Username">
+
+<button onclick="createUser()">
+Create User
+</button>
+
+<button onclick="deleteLastUser()">
+Delete Last User
+</button>
+
+<div id="users"></div>
+
+</section>
+
+<section>
+
+<h2>Channels</h2>
+
+<input id="channelName" placeholder="Channel Name">
+
+<button onclick="createChannel()">
+Create Channel
+</button>
+
+<button onclick="deleteLastChannel()">
+Delete Last Channel
+</button>
+
+<div id="channels"></div>
+
+</section>
+
+<section>
+
+<h2>Private Messages</h2>
+
+<input id="fromUserId" placeholder="Sender ID">
+
+<select id="receiverSelect"></select>
+
+<input id="messageText" placeholder="Message">
+
+<button onclick="sendPrivateMessage()">
+Send Message
+</button>
+
+</section>
+
+<script>
+
+async function createUser() {
+
+    const username =
+        document.getElementById("username").value;
+
+    await fetch("/api/users", {
+
+        method: "POST",
+
+        headers: {
+            "Content-Type": "application/json"
+        },
+
+        body: JSON.stringify({
+            username: username
+        })
+
+    });
+
+    document.getElementById("username").value = "";
+
+    loadUsers();
+    loadUserDropdown();
+}
+
+async function loadUsers() {
+
+    const response =
+        await fetch("/api/users");
+
+    const users =
+        await response.json();
+
+    let html = "";
+
+    users.forEach(user => {
+
+        html +=
+            "<div>" +
+            user.id +
+            " - " +
+            user.username +
+            "</div>";
+
+    });
+
+    document.getElementById("users").innerHTML =
+        html;
+}
+
+async function deleteLastUser() {
+
+    const response =
+        await fetch("/api/users");
+
+    const users =
+        await response.json();
+
+    if(users.length === 0) return;
+
+    const lastUser =
+        users[users.length - 1];
+
+    await fetch("/api/users/" + lastUser.id, {
+        method: "DELETE"
+    });
+
+    loadUsers();
+    loadUserDropdown();
+}
+
+async function createChannel() {
+
+    const name =
+        document.getElementById("channelName").value;
+
+    await fetch("/api/channels", {
+
+        method: "POST",
+
+        headers: {
+            "Content-Type": "application/json"
+        },
+
+        body: JSON.stringify({
+            name: name
+        })
+
+    });
+
+    document.getElementById("channelName").value = "";
+
+    loadChannels();
+}
+
+async function loadChannels() {
+
+    const response =
+        await fetch("/api/channels");
+
+    const channels =
+        await response.json();
+
+    let html = "";
+
+    channels.forEach(channel => {
+
+        html +=
+            "<div>" +
+            channel.id +
+            " - " +
+            channel.name +
+            "</div>";
+
+    });
+
+    document.getElementById("channels").innerHTML =
+        html;
+}
+
+async function deleteLastChannel() {
+
+    const response =
+        await fetch("/api/channels");
+
+    const channels =
+        await response.json();
+
+    if(channels.length === 0) return;
+
+    const lastChannel =
+        channels[channels.length - 1];
+
+    await fetch("/api/channels/" + lastChannel.id, {
+        method: "DELETE"
+    });
+
+    loadChannels();
+}
+
+async function loadUserDropdown() {
+
+    const response =
+        await fetch("/api/users");
+
+    const users =
+        await response.json();
+
+    const select =
+        document.getElementById("receiverSelect");
+
+    select.innerHTML = "";
+
+    users.forEach(user => {
+
+        select.innerHTML +=
+            `<option value="${user.id}">
+                ${user.username}
+             </option>`;
+
+    });
+}
+
+async function sendPrivateMessage() {
+
+    const from =
+        document.getElementById("fromUserId").value;
+
+    const to =
+        document.getElementById("receiverSelect").value;
+
+    const content =
+        document.getElementById("messageText").value;
+
+    await fetch("/api/messages/private", {
+
+        method: "POST",
+
+        headers: {
+            "Content-Type": "application/json"
+        },
+
+        body: JSON.stringify({
+            from: from,
+            to: to,
+            content: content
+        })
+
+    });
+
+    document.getElementById("messageText").value = "";
+
+    alert("Message sent!");
+}
+
+loadUsers();
+loadChannels();
+loadUserDropdown();
+
+</script>
+
+</div>
+
+</body>
+</html>
+
+
